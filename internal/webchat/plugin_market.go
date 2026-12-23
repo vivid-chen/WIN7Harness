@@ -630,6 +630,12 @@ func (b *Backend) downloadMarketPackage(tmp *os.File, u string, p plugin.IndexPl
 	if err != nil {
 		return 0, "", err
 	}
+	// 仅制品 ZIP 下载带独立 plugin_index_token Bearer；index/sig 仍匿名（D-064-18）。
+	if b.cfg != nil {
+		if token := strings.TrimSpace(b.cfg.PluginIndexToken); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return 0, "", fmt.Errorf("下载失败：%w", err)

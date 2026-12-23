@@ -5,7 +5,11 @@ package paths
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
+
+// DataDirName 是数据目录名；dev/prod 双包构建可由 -ldflags 覆盖（D-064-01）。
+var DataDirName = "WIN7Harness"
 
 // DataDir 返回漫游配置目录（%APPDATA%\WIN7Harness）。
 // 只放 config/skills/commands 等小文件；会话、索引、日志、快照、更新包
@@ -19,10 +23,10 @@ func DataDir() string {
 		return filepath.Join(ExeDir(), "data")
 	}
 	if base, err := os.UserConfigDir(); err == nil && base != "" {
-		return filepath.Join(base, "WIN7Harness")
+		return filepath.Join(base, DataDirName)
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".win7harness")
+	return filepath.Join(home, "."+strings.ToLower(DataDirName))
 }
 
 // PortableMode 判断是否运行在便携（绿色）模式：优先看环境变量，其次看 exe 同级标记文件。
@@ -75,7 +79,7 @@ func LocalDataDir() string {
 		return filepath.Join(ExeDir(), "data")
 	}
 	if base, err := os.UserCacheDir(); err == nil && base != "" {
-		return filepath.Join(base, "WIN7Harness")
+		return filepath.Join(base, DataDirName)
 	}
 	return DataDir()
 }

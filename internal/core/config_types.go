@@ -285,6 +285,8 @@ type Config struct {
 	PluginIndexURL string `json:"plugin_index_url,omitempty"`
 	// PluginIndexKeys 是私有索引的受信任公钥；key_id=official 的项会被忽略。
 	PluginIndexKeys []PluginIndexKey `json:"plugin_index_keys,omitempty"`
+	// PluginIndexToken 仅用于内网制品 ZIP 下载的 AGENT Key Bearer；索引/签名匿名，不写入日志。
+	PluginIndexToken string `json:"plugin_index_token,omitempty"`
 	// PluginServices 记录每类服务选中的插件 ID，如 audio.transcribe -> asr-cloud。
 	PluginServices map[string]string `json:"plugin_services,omitempty"`
 

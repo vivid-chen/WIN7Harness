@@ -54,6 +54,13 @@ type UpdateManifest struct {
 // 为空表示开发构建，跳过验签并写一条日志；正式构建应由 build.sh 注入。
 var UpdatePublicKey string
 
+// ReleaseBuild 由发布构建注入（prod / dev）；prod 时强制 fail-closed：
+// 禁止 GitHub 更新源与默认公网清单，必须显式配置内网更新源（D-064-18）。
+var ReleaseBuild = "dev"
+
+// IsReleaseBuild 是否为正式（内网）构建。
+func IsReleaseBuild() bool { return strings.TrimSpace(ReleaseBuild) == "prod" }
+
 var updateKeyWarnOnce sync.Once
 
 // DefaultManifestURL 默认清单地址（可在配置里覆盖）。
@@ -227,6 +234,9 @@ func CheckUpdate(currentVersion, manifestURL string, fetch UpdateFetcher) (*Upda
 		fetch = HTTPFetcher
 	}
 	if strings.TrimSpace(manifestURL) == "" {
+		if IsReleaseBuild() {
+			return nil, false, errors.New("正式包未配置 update_url，已禁止回退公网更新源")
+		}
 		manifestURL = DefaultManifestURL
 	}
 	body, err := fetchWithMirror(manifestURL, fetch)

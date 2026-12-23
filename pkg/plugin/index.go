@@ -21,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	"win7harness/internal/core"
+	"win7harness/internal/update"
 )
 
 const (
@@ -212,6 +213,16 @@ func IndexSignatureURL(indexURL string) string {
 	return u.String()
 }
 
+// isPublicIndexURL 判断索引是否仍是 GitHub 公网源（正式包禁止）。
+func isPublicIndexURL(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return false
+	}
+	h := strings.ToLower(u.Host)
+	return h == "raw.githubusercontent.com" || h == "github.com" || strings.HasSuffix(h, ".githubusercontent.com")
+}
+
 // FetchIndex 读取索引，优先使用条件请求与本地缓存。
 // 网络/服务端失败时回退到上次缓存（缓存必须已验签，除非 AllowUnsigned）。
 func FetchIndex(ctx context.Context, cfg *core.Config, opts IndexOptions) (*Index, IndexStatus, error) {
@@ -225,6 +236,9 @@ func FetchIndex(ctx context.Context, cfg *core.Config, opts IndexOptions) (*Inde
 	}
 	if target == "" {
 		return nil, IndexStatus{}, errors.New("未配置插件索引地址")
+	}
+	if update.IsReleaseBuild() && isPublicIndexURL(target) {
+		return nil, IndexStatus{URL: target}, errors.New("正式包插件索引必须指向内网，已禁止公网默认源（D-064-18）")
 	}
 	u, err := url.Parse(target)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {

@@ -251,6 +251,7 @@ func (c *Config) Normalize() {
 // normalizePluginIndex 清理索引地址与私有源公钥；official 为保留 key_id。
 func (c *Config) normalizePluginIndex() {
 	c.PluginIndexURL = strings.TrimSpace(c.PluginIndexURL)
+	c.PluginIndexToken = strings.TrimSpace(c.PluginIndexToken)
 	if len(c.PluginIndexKeys) == 0 {
 		c.PluginIndexKeys = nil
 		return

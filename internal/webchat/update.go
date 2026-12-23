@@ -109,7 +109,8 @@ func (b *Backend) downloadUpdate() (map[string]interface{}, error) {
 	if err := update.PrepareUpdate(dir); err != nil {
 		return nil, err
 	}
-	newExe, err := update.DownloadUpdate(f, core.RuntimeArch(), update.HTTPFetcher)
+	// 清单用 HTTPFetcher（1MB/30s）不能下真安装包；传 nil 使用 DownloadUpdate 默认抓取（5 分钟/200MB）。
+	newExe, err := update.DownloadUpdate(f, core.RuntimeArch(), nil)
 	if err != nil {
 		return nil, err
 	}

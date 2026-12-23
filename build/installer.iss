@@ -9,6 +9,21 @@
 ;
 ; 注意：锁定 Inno Setup 6.7.x。7.x 面向更新的系统，不要拿来出 Win7 包。
 
+#ifndef MyProfile
+  #define MyProfile "prod"
+#endif
+#if MyProfile == "dev"
+  #define MyAppId "{A7C91E24-5F8B-4E13-9D02-61B3E7F4C9D2}"
+  #define MyAppName "WIN7 Harness Dev"
+  #define MyDataDirName "WIN7HarnessDev"
+  #define MySetupSuffix "-dev"
+#else
+  #define MyAppId "{8E4C2F7A-3B1D-4E6A-9C2F-7D5A1B8E3C40}"
+  #define MyAppName "WIN7 Harness"
+  #define MyDataDirName "WIN7Harness"
+  #define MySetupSuffix ""
+#endif
+
 #ifndef MyAppVersion
   #define MyAppVersion "1.38.1"
 #endif
@@ -39,26 +54,26 @@
 #endif
 
 [Setup]
-AppId={{8E4C2F7A-3B1D-4E6A-9C2F-7D5A1B8E3C40}
-AppName=WIN7 Harness
+AppId={#MyAppId}
+AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName=WIN7 Harness {#MyAppVersion}
 AppPublisher=WIN7 Harness
 AppComments=Windows 7 SP1 上运行的本地 AI 编程智能体
 LicenseFile={#MySourceDir}\LICENSE
 DefaultDirName={code:GetDefaultDir}
-DefaultGroupName=WIN7 Harness
+DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog commandline
 OutputDir={#MyOutputDir}
 #if MyArch == "386"
 ArchitecturesAllowed=x86
-OutputBaseFilename=WIN7Harness-v{#MyAppVersion}-386-Setup
+OutputBaseFilename=WIN7Harness{#MySetupSuffix}-v{#MyAppVersion}-386-Setup
 #else
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
-OutputBaseFilename=WIN7Harness-v{#MyAppVersion}-amd64-Setup
+OutputBaseFilename=WIN7Harness{#MySetupSuffix}-v{#MyAppVersion}-amd64-Setup
 #endif
 SetupIconFile={#MyIcon}
 UninstallDisplayIcon={app}\win7harness.ico
@@ -190,9 +205,9 @@ end;
 function GetDefaultDir(Param: String): String;
 begin
   if IsAdminInstallMode then
-    Result := ExpandConstant('{pf}\WIN7Harness')
+    Result := ExpandConstant('{pf}\') + '{#MyDataDirName}'
   else
-    Result := ExpandConstant('{localappdata}\Programs\WIN7Harness');
+    Result := ExpandConstant('{localappdata}\Programs\') + '{#MyDataDirName}';
 end;
 
 function GetPortableDrive: String;

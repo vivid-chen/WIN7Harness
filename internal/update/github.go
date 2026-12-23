@@ -251,6 +251,14 @@ func CheckUpdateAny(current, source, repo, manifestURL string, fetch UpdateFetch
 		fetch = HTTPFetcher
 	}
 	source = strings.ToLower(strings.TrimSpace(source))
+	if IsReleaseBuild() {
+		if source == "" {
+			return nil, false, errors.New("正式包必须显式配置 update_source=manifest（禁止回退 GitHub）")
+		}
+		if source != core.UpdateSourceManifest {
+			return nil, false, fmt.Errorf("正式包禁止使用更新源 %q，只允许 manifest", source)
+		}
+	}
 	if source == "" {
 		source = core.UpdateSourceGitHub
 	}

@@ -23,7 +23,9 @@ param(
     [switch]$WebView2,
     [switch]$WebView2Slim,
     [ValidateSet("conservative", "full")]
-    [string]$WebView2SlimProfile = "conservative"
+    [string]$WebView2SlimProfile = "conservative",
+    [ValidateSet("prod", "dev")]
+    [string]$Profile = "prod"
 )
 
 $ErrorActionPreference = "Stop"
@@ -94,22 +96,23 @@ if ($Test) {
 # ---------- 图标 + 双架构编译 ----------
 Write-Host "[2/5] 编译 amd64 / 386" -ForegroundColor Yellow
 $buildTime = Get-Date -Format "yyyyMMdd-HHmm"
-$ldflags = "-s -w -H=windowsgui -X main.buildTime=$buildTime"
-if ($env:UPDATE_PUBKEY) {
+$ldflags = "-s -w -H=windowsgui -X main.buildTime=$buildTime -X win7harness/internal/update.ReleaseBuild=$Profile"
+if ($Profile -eq "prod") {
+    if (-not $env:UPDATE_PUBKEY) { throw "prod 构建必须设置 UPDATE_PUBKEY（正式包强制验签与 fail-closed）" }
+    if (-not $env:PLUGIN_INDEX_URL -or -not $env:PLUGIN_INDEX_PUBKEY) {
+        throw "prod 构建必须设置 PLUGIN_INDEX_URL 与 PLUGIN_INDEX_PUBKEY（内网索引）"
+    }
     $ldflags += " -X win7harness/internal/update.UpdatePublicKey=$($env:UPDATE_PUBKEY)"
-    Write-Host "      更新清单验签：已注入公钥"
-} elseif ($env:REQUIRE_SIGNED -eq "1") {
-    throw "REQUIRE_SIGNED=1 但未设置 UPDATE_PUBKEY：拒绝构建未验签版本"
-} else {
-    Write-Host "      !! 未设置 UPDATE_PUBKEY：本次构建跳过更新清单验签（仅开发）"
-}
-if ($env:PLUGIN_INDEX_URL) {
     $ldflags += " -X win7harness/pkg/plugin.DefaultIndexURL=$($env:PLUGIN_INDEX_URL)"
-    Write-Host "      插件索引：已覆盖默认 URL"
-}
-if ($env:PLUGIN_INDEX_PUBKEY) {
     $ldflags += " -X win7harness/pkg/plugin.OfficialIndexPubkey=$($env:PLUGIN_INDEX_PUBKEY)"
-    Write-Host "      插件索引：已覆盖官方公钥"
+    Write-Host "      prod：已注入更新公钥与内网索引公钥（fail-closed）"
+} else {
+    # dev 包独立数据目录名；不注入正式更新公钥与内网索引，且不进入更新源
+    $ldflags += " -X win7harness/internal/core/paths.DataDirName=WIN7HarnessDev"
+    if ($env:PLUGIN_INDEX_URL) {
+        $ldflags += " -X win7harness/pkg/plugin.DefaultIndexURL=$($env:PLUGIN_INDEX_URL)"
+    }
+    Write-Host "      dev：数据目录 WIN7HarnessDev，不进 8443 更新源"
 }
 
 Push-Location $root
@@ -198,7 +201,7 @@ if (-not $SkipInstaller) {
     if ($iscc -and (Test-Path $iscc)) {
         foreach ($arch in @("amd64", "386")) {
             Write-Host "      Setup $arch"
-            & $iscc "/DMyAppVersion=$Version" "/DMyArch=$arch" "/DMySourceDir=$Dist" "/DMyOutputDir=$Dist" (Join-Path $root "build\installer.iss")
+            & $iscc "/DMyProfile=$Profile" "/DMyAppVersion=$Version" "/DMyArch=$arch" "/DMySourceDir=$Dist" "/DMyOutputDir=$Dist" (Join-Path $root "build\installer.iss")
             if ($LASTEXITCODE -ne 0) { throw "ISCC 编译失败（$arch）" }
         }
     } else {
