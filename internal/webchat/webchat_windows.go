@@ -707,6 +707,7 @@ func (b *Backend) bind() {
 	_ = b.bindLocalized("researchExport", b.exportResearch)
 	_ = b.bindLocalized("notices", b.notices)
 	_ = b.bindLocalized("checkUpdate", b.checkUpdate)
+	_ = b.bindLocalized("intranetLogin", b.intranetLogin)
 	_ = b.bindLocalized("openKnownPath", b.openKnown)
 	_ = b.bindLocalized("openPath", b.openPath)
 	_ = b.bindLocalized("openExternalURL", b.openExternalURL)
